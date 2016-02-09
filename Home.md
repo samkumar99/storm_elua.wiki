@@ -210,7 +210,7 @@ Binds the given active or passive SOCKET to the provided PORT.
 
 #### storm.net.tcpconnect(socket, faddr, fport, [connectDone])
 Initiates a connection using the specifed active SOCKET to the provided Foreign ADDRess and Foreign PORT.
-If provided, the CONNECTDONE callback is attached to SOCKET before initiating the connection. Note that providing nil for the CONNECTDONE argument is different from not providing it; providing nil removes any existing connectDone callback attached to this socket, but omitting the argument leaves in place any existing connectDone callback.
+If provided, the CONNECTDONE callback is attached to SOCKET before initiating the connection. Note that providing nil for the CONNECTDONE argument is different from not providing it; providing nil removes any existing connectDone callback attached to this socket, but omitting the argument leaves in place any existing connectDone callback. Returns 0 on success, or a POSIX error code on failure (one of storm.net.{EBADF, EISCONN, EAFNOSUPPORT, EINVAL}).
 
 #### storm.net.tcpaddconnectdone(socket, connectDone)
 Given SOCKET (an active socket) and CONNECTDONE (a callback), binds CONNECTDONE to SOCKET.
@@ -234,7 +234,7 @@ Creates a new AF_INET6 SOCK_STREAM socket, capable of listening via "passive ope
 Returns nil if the socket could not be created.
 
 #### storm.net.tcplistenaccept(socket, [acceptDone])
-Listens for a connection using the specified passive SOCKET. Once a connection is accepted, the ACCEPTDONE callback is fired, and the passive SOCKET stops listening; if you want it to keep listening, you should call tcplistenaccept() in the ACCEPTDONE callback. If provided, the ACCEPTDONE callback is attached to SOCKET before initiating the connection. Note that providing nil for the ACCEPTDONE argument is different from not providing it; providing nil removes any existing acceptDone callback attached to this socket, but omitting the argument leaves in place any existing acceptDone callback.
+Listens for a connection using the specified passive SOCKET. Once a connection is accepted, the ACCEPTDONE callback is fired, and the passive SOCKET stops listening; if you want it to keep listening, you should call tcplistenaccept() in the ACCEPTDONE callback. If provided, the ACCEPTDONE callback is attached to SOCKET before initiating the connection. Note that providing nil for the ACCEPTDONE argument is different from not providing it; providing nil removes any existing acceptDone callback attached to this socket, but omitting the argument leaves in place any existing acceptDone callback. Returns 0 on success, or a POSIX errno on failure (storm.net.ENFILE is the only possibility here).
 
 #### storm.net.tcpaddacceptdone(socket, acceptDone)
 Given SOCKET (a passive socket) and ACCEPTDONE (a callback), binds ACCEPTDONE to SOCKET.
@@ -242,7 +242,7 @@ The acceptDone callback is fired when a connection is accepted; when this happen
 
 #### storm.net.tcpaddconnectionlost(socket, connectionLost)
 Given SOCKET (an active socket) and CONNECTIONLOST (a callback), binds CONNECTIONLOST to SOCKET.
-The connectionLost callback is fired when a connection is terminated and the socket has entered the closed state and is ready for reuse. It is called with one argument, which is 0 if the connection was terminated ceremoniously, or nonzero if it was ended abruptly; its value is the POSIX errno corresponding to the error. The error codes are storm.net.{EBADF, ENOMEM, ENFILE, ECONNABORTED, ECONNRESET, ENOBUFS, EISCONN, ENOTCONN, ESHUTDOWN, ETIMEDOUT, ECONNREFUSED}.
+The connectionLost callback is fired when a connection is terminated and the socket has entered the closed state and is ready for reuse. It is called with one argument, which is 0 if the connection was terminated ceremoniously, or nonzero if it was ended abruptly; its value is the POSIX errno corresponding to the error. The error codes are will be one of storm.net.{ECONNABORTED, ETIMEDOUT, ECONNRESET, ECONNREFUSED}.
 
 #### storm.net.tcpshutdown(socket, how)
 Shuts down the connection corresponding to SOCKET partially or completely, according to HOW. HOW should be one of {storm.net.SHUT_RD, storm.net.SHUT_WR, or storm.net.SHUT_RDWR}. It prevents reads or writes from the socket, as specified; if writes are prevented, then this causes a FIN to be sent to connection peer, leaving the connection half-open.
