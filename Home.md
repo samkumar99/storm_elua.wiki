@@ -205,13 +205,29 @@ Returns a 20 byte packed string that obeys the pm.storm.attr.blipstats SVCD form
 Creates a new AF_INET6 SOCK_STREAM socket, capable of initiating a TCP connection via "active open".
 Returns nil if the socket could not be created.
 
+#### storm.net.tcpbind(socket, port)
+Binds the given active or passive SOCKET to the provided PORT.
+
+#### storm.net.tcpconnect(socket, faddr, fport, [connectDone])
+Initiates a connection using the specifed active SOCKET to the provided Foreign ADDRess and Foreign PORT.
+If provided, the CONNECTDONE callback is attached to SOCKET before initiating the connection. Note that providing nil for the CONNECTDONE argument is different from not providing it; providing nil removes any existing connectDone callback attached to this socket, but omitting the argument leaves in place any existing connectDone callback.
+
 #### storm.net.tcpaddconnectdone(socket, connectDone)
 Given SOCKET (an active socket) and CONNECTDONE (a callback), binds CONNECTDONE to SOCKET.
 The connectDone callback is fired when a connection is established.
 
+#### storm.net.tcpsend(socket, buffer)
+Sends the data in BUFFER on the given active SOCKET. Returns two values: (1) an error code, which is 0 on success and a POSIX errno on failure, and (2) an int that describes how the data exists in the send buffer. You need not be concerned with the second value, unless you're really trying to tune for performance. The second value is 0 if the send failed, 2 if the write was coalesced with buffer space from the previous write, and 2 if the userland buffer is reference directly by the TCP stack.
+
+#### storm.net.tcprecv(socket, numbytes)
+Receives NUMBYTES bytes from the given active SOCKET. Returns two values: (1) an error code, which is 0 on success and a POSIX errno on failure, and (2) the string of bytes that were retrieved from the socket's receive buffer. If the string is shorter than the desired length, and the error code is 0, then there were not enough bytes in the receive buffer to fulfill the request. You should try receiving the remaining data once the receive buffer is no longer empty; the application is notified of this via the recvReady callback.
+
 #### storm.net.tcpaddrecvready(socket, recvReady)
 Given SOCKET (an active socket) and RECVREADY (a callback), binds RECVREADY to SOCKET.
 The recvReady callback is fired when the socket's receive buffer transitions from empty to not empty, indicating that the application can read more data (i.e., that a call to tcprecv will yield at least one byte of data). It is also fired when a FIN is received on the socket. It is invoked with two arguments, namely the socket itself, and a boolean which is true if a FIN was received.
+
+#### storm.net.tcprecvfull(socket, numbytes, callback)
+The tcprecv function is a bit inconvenient for receiving large amounts of data, because it needs to invoked repeatedly in an asynchronous manner using the recvDone callback. This function performs the repeated asynchronous invocation to receive NUMBYTES from the specified active SOCKET, and invokes CALLBACK once all of the desired data has been received. This function uses the recvDone callback in order to do this, so any previously attached recvDone callback will not fire while this function is trying to receive the data. However, this function will restore the previous recvDone callback right before invoking CALLBACK.
 
 #### storm.net.tcpaddconnectionlost(socket, connectionLost)
 Given SOCKET (an active socket) and CONNECTIONLOST (a callback), binds CONNECTIONLOST to SOCKET.
@@ -225,24 +241,8 @@ Returns nil if the socket could not be created.
 Given SOCKET (a passive socket) and ACCEPTDONE (a callback), binds ACCEPTDONE to SOCKET.
 The acceptDone callback is fired when a connection is accepted; when this happens, the passive socket stops listening; tcplistenaccept() must be called again for this socket to accept another connections. The callback is invoked with four arguments: (1) the new active socket corresponding to the connection, (2) the IP address of the entity whose connection was accepted, (3) the foreign port number of the accepted connection, and (4) the passive socket used to accept the connection. The active socket may not be ready for use yet; before sending or receiving, you should attach connectDone and connectionLost callbacks.
 
-#### storm.net.tcpbind(socket, port)
-Binds the given active or passive SOCKET to the provided PORT.
-
-#### storm.net.tcpconnect(socket, faddr, fport, [connectDone])
-Initiates a connection using the specifed active SOCKET to the provided Foreign ADDRess and Foreign PORT.
-If provided, the CONNECTDONE callback is attached to SOCKET before initiating the connection. Note that providing nil for the CONNECTDONE argument is different from not providing it; providing nil removes any existing connectDone callback attached to this socket, but omitting the argument leaves in place any existing connectDone callback.
-
 #### storm.net.tcplistenaccept(socket, [acceptDone])
 Listens for a connection using the specified passive SOCKET. Once a connection is accepted, the ACCEPTDONE callback is fired, and the passive SOCKET stops listening; if you want it to keep listening, you should call tcplistenaccept() in the ACCEPTDONE callback. If provided, the ACCEPTDONE callback is attached to SOCKET before initiating the connection. Note that providing nil for the ACCEPTDONE argument is different from not providing it; providing nil removes any existing acceptDone callback attached to this socket, but omitting the argument leaves in place any existing acceptDone callback.
-
-#### storm.net.tcpsend(socket, buffer)
-Sends the data in BUFFER on the given active SOCKET. Returns two values: (1) an error code, which is 0 on success and a POSIX errno on failure, and (2) an int that describes how the data exists in the send buffer. You need not be concerned with the second value, unless you're really trying to tune for performance. The second value is 0 if the send failed, 2 if the write was coalesced with buffer space from the previous write, and 2 if the userland buffer is reference directly by the TCP stack.
-
-#### storm.net.tcprecv(socket, numbytes)
-Receives NUMBYTES bytes from the given active SOCKET. Returns two values: (1) an error code, which is 0 on success and a POSIX errno on failure, and (2) the string of bytes that were retrieved from the socket's receive buffer. If the string is shorter than the desired length, and the error code is 0, then there were not enough bytes in the receive buffer to fulfill the request. You should try receiving the remaining data once the receive buffer is no longer empty; the application is notified of this via the recvReady callback.
-
-### storm.net.tcpoutstanding(socket)
-Returns the number of bytes currently on the socket's send queue. This may be useful if you want to make sure that the buffer does not grow too large and consume too much memory.
 
 #### storm.net.tcpshutdown(socket, how)
 Shuts down the connection corresponding to SOCKET partially or completely, according to HOW. HOW should be one of {storm.net.SHUT_RD, storm.net.SHUT_WR, or storm.net.SHUT_RDWR}. It prevents reads or writes from the socket, as specified; if writes are prevented, then this causes a FIN to be sent to connection peer, leaving the connection half-open.
@@ -256,11 +256,8 @@ Unceremoniously drops the connection associated with the specified active SOCKET
 #### storm.net.tcpfd(socket)
 Retrieves the TCP FD associated with SOCKET (of little practical use, but might be useful for debugging, so I'm leaving this in meanwhile).
 
-#### storm.net.tcpsendfull(socket, buffer, callback)
-The tcpsend function is a bit inconvenient for sending large amounts of data, because it needs to invoked repeatedly in an asynchronous manner using the sendDone callback. This function performs the repeated asynchronous invocation to send BUFFER on the specified active SOCKET, and invokes CALLBACK once the TCP stack has accepted responsibility for all of the data. This function uses the sendDone callback in order to do this, so any previously attached sendDone callback will not fire normally while this function is trying to send the data. However, this function will restore the previous sendDone callback right before invoking CALLBACK.
-
-#### storm.net.tcprecvfull(socket, numbytes, callback)
-The tcprecv function is a bit inconvenient for receiving large amounts of data, because it needs to invoked repeatedly in an asynchronous manner using the recvDone callback. This function performs the repeated asynchronous invocation to receive NUMBYTES from the specified active SOCKET, and invokes CALLBACK once all of the desired data has been received. This function uses the recvDone callback in order to do this, so any previously attached recvDone callback will not fire while this function is trying to receive the data. However, this function will restore the previous recvDone callback right before invoking CALLBACK.
+### storm.net.tcpoutstanding(socket)
+Returns the number of bytes currently on the socket's send queue. This may be useful if you want to make sure that the buffer does not grow too large and consume too much memory.
 
 #### storm.net.tcpisestablished(socket)
 Returns whether the connection has been established (i.e., the three-way handshake has successfully completed) on the specified active SOCKET.
