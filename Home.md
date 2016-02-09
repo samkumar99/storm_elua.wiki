@@ -229,20 +229,20 @@ The recvReady callback is fired when the socket's receive buffer transitions fro
 #### storm.net.tcprecvfull(socket, numbytes, callback)
 The tcprecv function is a bit inconvenient for receiving large amounts of data, because it needs to invoked repeatedly in an asynchronous manner using the recvDone callback. This function performs the repeated asynchronous invocation to receive NUMBYTES from the specified active SOCKET, and invokes CALLBACK once all of the desired data has been received. This function uses the recvDone callback in order to do this, so any previously attached recvDone callback will not fire while this function is trying to receive the data. However, this function will restore the previous recvDone callback right before invoking CALLBACK.
 
-#### storm.net.tcpaddconnectionlost(socket, connectionLost)
-Given SOCKET (an active socket) and CONNECTIONLOST (a callback), binds CONNECTIONLOST to SOCKET.
-The connectionLost callback is fired when a connection is terminated and the socket has entered the closed state and is ready for reuse. It is called with one argument, which is 0 if the connection was terminated ceremoniously, or nonzero if it was ended abruptly; its value is the POSIX errno corresponding to the error. The error codes are storm.net.{EBADF, ENOMEM, ENFILE, ECONNABORTED, ECONNRESET, ENOBUFS, EISCONN, ENOTCONN, ESHUTDOWN, ETIMEDOUT, ECONNREFUSED}.
-
 #### storm.net.tcppassivesocket()
 Creates a new AF_INET6 SOCK_STREAM socket, capable of listening via "passive open" for a TCP connection.
 Returns nil if the socket could not be created.
+
+#### storm.net.tcplistenaccept(socket, [acceptDone])
+Listens for a connection using the specified passive SOCKET. Once a connection is accepted, the ACCEPTDONE callback is fired, and the passive SOCKET stops listening; if you want it to keep listening, you should call tcplistenaccept() in the ACCEPTDONE callback. If provided, the ACCEPTDONE callback is attached to SOCKET before initiating the connection. Note that providing nil for the ACCEPTDONE argument is different from not providing it; providing nil removes any existing acceptDone callback attached to this socket, but omitting the argument leaves in place any existing acceptDone callback.
 
 #### storm.net.tcpaddacceptdone(socket, acceptDone)
 Given SOCKET (a passive socket) and ACCEPTDONE (a callback), binds ACCEPTDONE to SOCKET.
 The acceptDone callback is fired when a connection is accepted; when this happens, the passive socket stops listening; tcplistenaccept() must be called again for this socket to accept another connections. The callback is invoked with four arguments: (1) the new active socket corresponding to the connection, (2) the IP address of the entity whose connection was accepted, (3) the foreign port number of the accepted connection, and (4) the passive socket used to accept the connection. The active socket may not be ready for use yet; before sending or receiving, you should attach connectDone and connectionLost callbacks.
 
-#### storm.net.tcplistenaccept(socket, [acceptDone])
-Listens for a connection using the specified passive SOCKET. Once a connection is accepted, the ACCEPTDONE callback is fired, and the passive SOCKET stops listening; if you want it to keep listening, you should call tcplistenaccept() in the ACCEPTDONE callback. If provided, the ACCEPTDONE callback is attached to SOCKET before initiating the connection. Note that providing nil for the ACCEPTDONE argument is different from not providing it; providing nil removes any existing acceptDone callback attached to this socket, but omitting the argument leaves in place any existing acceptDone callback.
+#### storm.net.tcpaddconnectionlost(socket, connectionLost)
+Given SOCKET (an active socket) and CONNECTIONLOST (a callback), binds CONNECTIONLOST to SOCKET.
+The connectionLost callback is fired when a connection is terminated and the socket has entered the closed state and is ready for reuse. It is called with one argument, which is 0 if the connection was terminated ceremoniously, or nonzero if it was ended abruptly; its value is the POSIX errno corresponding to the error. The error codes are storm.net.{EBADF, ENOMEM, ENFILE, ECONNABORTED, ECONNRESET, ENOBUFS, EISCONN, ENOTCONN, ESHUTDOWN, ETIMEDOUT, ECONNREFUSED}.
 
 #### storm.net.tcpshutdown(socket, how)
 Shuts down the connection corresponding to SOCKET partially or completely, according to HOW. HOW should be one of {storm.net.SHUT_RD, storm.net.SHUT_WR, or storm.net.SHUT_RDWR}. It prevents reads or writes from the socket, as specified; if writes are prevented, then this causes a FIN to be sent to connection peer, leaving the connection half-open.
