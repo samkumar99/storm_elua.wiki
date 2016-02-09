@@ -217,7 +217,7 @@ Given SOCKET (an active socket) and CONNECTDONE (a callback), binds CONNECTDONE 
 The connectDone callback is fired when a connection is established.
 
 #### storm.net.tcpsend(socket, buffer)
-Sends the data in BUFFER on the given active SOCKET. Returns two values: (1) an error code, which is 0 on success and a POSIX errno on failure, and (2) an int that describes how the data exists in the send buffer. You need not be concerned with the second value, unless you're really trying to tune for performance. The second value is 0 if the send failed, 2 if the write was coalesced with buffer space from the previous write, and 2 if the userland buffer is reference directly by the TCP stack.
+Sends the data in BUFFER on the given active SOCKET. Returns two values: (1) an error code, which is 0 on success and a POSIX errno on failure, and (2) an int that describes how the data exists in the send buffer. You need not be concerned with the second value, unless you're really trying to tune for performance. The second value is 0 if the send failed, 2 if the write was coalesced with buffer space from the previous write, and 2 if the userland buffer is referenced directly by the TCP stack.
 
 #### storm.net.tcprecv(socket, numbytes)
 Receives NUMBYTES bytes from the given active SOCKET. Returns two values: (1) an error code, which is 0 on success and a POSIX errno on failure, and (2) the string of bytes that were retrieved from the socket's receive buffer. If the string is shorter than the desired length, and the error code is 0, then there were not enough bytes in the receive buffer to fulfill the request. You should try receiving the remaining data once the receive buffer is no longer empty; the application is notified of this via the recvReady callback.
