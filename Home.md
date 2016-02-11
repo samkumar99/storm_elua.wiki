@@ -256,7 +256,7 @@ Unceremoniously drops the connection associated with the specified active SOCKET
 #### storm.net.tcpfd(socket)
 Retrieves the TCP FD associated with SOCKET (of little practical use, but might be useful for debugging, so I'm leaving this in meanwhile).
 
-### storm.net.tcpoutstanding(socket)
+#### storm.net.tcpoutstanding(socket)
 Returns the number of bytes currently on the socket's send queue. This may be useful if you want to make sure that the buffer does not grow too large and consume too much memory.
 
 #### storm.net.tcpisestablished(socket)
